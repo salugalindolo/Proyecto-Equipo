@@ -1,0 +1,37 @@
+{
+  "name": "SAP",
+  "version": "1.0.0",
+  "description": "A simple CAP project.",
+  "dependencies": {
+    "@azure/cosmos": "4.7.0",
+    "@dotenvx/dotenvx": "github:dotenvx/dotenvx",
+    "@sap/cds": "9",
+    "@sap/xssec": "^4.11.2",
+    "cors": "2.8.5",
+    "express": "4.21.2",
+    "mongoose": "8.19.0"
+  },
+  "devDependencies": {
+    "@cap-js/sqlite": "2",
+    "chai": "5.1.1",
+    "mocha": "10.4.0",
+    "supertest": "7.0.0"
+  },
+  "scripts": {
+    "build": "cds build",
+    "dev": "cds watch",
+    "start": "cds-serve",
+    "test": "mocha --timeout 10000 --exit test/**/*.test.js"
+  },
+  "files": [
+    "src"
+  ],
+  "cds": {
+    "folders": {
+      "db": "src/api/models",
+      "srv": "src/api/routes"
+    }
+  },
+  "type": "module",
+  "private": true
+}

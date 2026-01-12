@@ -1,0 +1,286 @@
+<mvc:View
+    controllerName="com.cat.sapfioricatalogs.controller.Catalogos"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:table="sap.ui.table"
+    xmlns:core="sap.ui.core"
+    displayBlock="true">
+
+    <Page
+        id="page"
+        title="Catálogos y Valores"
+        showNavButton="false"
+        showHeader="false"
+        enableScrolling="false">
+
+        <subHeader>
+            <OverflowToolbar>
+                <Title text="Catálogos y Valores" level="H2" />
+                <ToolbarSpacer />
+                <Button
+                    icon="sap-icon://pending"
+                    text="Operaciones Pendientes ({pending>/count})"
+                    type="{= ${pending>/count} > 0 ? 'Emphasized' : 'Transparent' }"
+                    press=".onOpenPendingOps"
+                    visible="{= ${pending>/count} > 0}" 
+                    class="sapUiSmallMarginEnd"/>
+                <Button
+                    id="btnNewCatalog"
+                    text="Nuevo Catálogo"
+                    icon="sap-icon://add"
+                    press=".onNewCatalogo"
+                    type="Emphasized" />
+                <Button
+                    id="btnNewValue"
+                    text="Nuevo Valor"
+                    icon="sap-icon://add-document"
+                    press=".onNewValor"
+                    enabled="{= ${view>/selectedLabel} !== null}" />
+                <Button
+                    id="btnUpdate"
+                    text="Modificar"
+                    icon="sap-icon://edit"
+                    press=".onUpdate"
+                    enabled="{= ${view>/selectedLabel} !== null}" />
+                <Button
+                    id="btnDelete"
+                    text="Eliminar"
+                    icon="sap-icon://delete"
+                    press=".onDelete"
+                    type="Reject"
+                    enabled="{= ${view>/selectionCount} > 0}" />
+                <Button
+                    id="btnSave"
+                    text="Guardar Cambios"
+                    icon="sap-icon://save"
+                    press=".onSaveChanges"
+                    type="Success" />
+                <Button
+                    id="btnRefresh"
+                    text="Actualizar"
+                    icon="sap-icon://refresh"
+                    press=".onRefresh" />
+            </OverflowToolbar>
+        </subHeader>
+
+        <content>
+            <ScrollContainer height="100%" width="100%" vertical="true" horizontal="false">
+                <VBox class="sapUiSmallMargin">
+
+                    <SearchField
+                        id="searchField"
+                        placeholder="Buscar etiqueta, descripción, colección o sección..."
+                        liveChange=".onSearch"
+                        showSearchButton="true"
+                        width="100%"
+                        class="sapUiSmallMarginBottom" />
+
+                    <!-- Mensajes de estado -->
+                    <MessageStrip
+                        id="messageStrip"
+                        text="{view>/saveMessage}"
+                        type="Success"
+                        showIcon="true"
+                        visible="{= ${view>/saveMessage} !== ''}" />
+
+                    <!-- TreeTable -->
+                    <table:TreeTable
+                        id="treeTable"
+                        width="100%"
+                        rows="{
+                            path: '/labels',
+                            parameters: {
+                                arrayNames: ['children']
+                            }
+                        }"
+                        selectionMode="MultiToggle"
+                        selectionBehavior="RowSelector"
+                        ariaLabelledBy="title"
+                        visibleRowCount="20"
+                        minAutoRowCount="10"
+                        rowSelectionChange=".onRowSelectionChange"
+                        class="sapUiSizeCompact">
+
+                        <table:rowSettingsTemplate>
+                            <table:RowSettings highlight="{uiState}" />
+                        </table:rowSettingsTemplate>
+
+                        <table:columns>
+
+                            <!-- Etiqueta/Valor -->
+                            <table:Column width="100%" sortProperty="etiqueta" filterProperty="etiqueta">
+                                <Label text="Etiqueta/Valor" />
+                                <table:template>
+                                    <VBox>
+                                        <!-- Input para Etiqueta (Padre) -->
+                                        <Input
+                                            value="{path: 'etiqueta', mode: 'OneWay'}"
+                                            visible="{= ${parent} === true }"
+                                            change=".onInlineChange" />
+                                        <!-- Input para Valor (Hijo) -->
+                                        <Input
+                                            value="{path: 'valor', mode: 'OneWay'}"
+                                            visible="{= ${parent} !== true }"
+                                            change=".onInlineChange" />
+                                    </VBox>
+                                </table:template>
+                            </table:Column>
+
+                            <!-- IDETIQUETA/IDVALOR -->
+                            <table:Column width="180px" sortProperty="idetiqueta"
+                                filterProperty="idetiqueta">
+                                <Label text="ID Etiqueta/Valor" />
+                                <table:template>
+                                    <VBox>
+                                        <Input
+                                            value="{path: 'idetiqueta', mode: 'OneWay'}"
+                                            visible="{= ${parent} === true }"
+                                            change=".onInlineChange" />
+                                        <Input
+                                            value="{path: 'idvalor', mode: 'OneWay'}"
+                                            visible="{= ${parent} !== true }"
+                                            change=".onInlineChange" />
+                                    </VBox>
+                                </table:template>
+                            </table:Column>
+
+                            <!-- IDSOCIEDAD -->
+                            <table:Column width="150px" sortProperty="idsociedad"
+                                filterProperty="idsociedad">
+                                <Label text="Sociedad" />
+                                <table:template>
+                                    <ComboBox
+                                        selectedKey="{path: 'idsociedad', mode: 'OneWay'}"
+                                        items="{catalogs>/sociedades}"
+                                        selectionChange=".onInlineChange"
+                                        width="100%">
+                                        <core:Item key="{catalogs>idvalor}" text="{catalogs>valor}" />
+                                    </ComboBox>
+                                </table:template>
+                            </table:Column>
+
+                            <!-- VALOR PADRE -->
+                            <table:Column width="130px" sortProperty="idvalorpa"
+                                filterProperty="idvalorpa">
+                                <Label text="Valor Padre" />
+                                <table:template>
+                                    <Text text="{
+                                        path: 'idvalorpa',
+                                        formatter: '.getValorPadreDescription'
+                                    }" wrapping="false" />
+                                </table:template>
+                            </table:Column>
+
+                            <!-- IDCEDI -->
+                            <table:Column width="150px" sortProperty="idcedi" filterProperty="idcedi">
+                                <Label text="CEDI" />
+                                <table:template>
+                                    <Input
+                                        value="{path: 'idcedi', mode: 'OneWay'}"
+                                        change=".onInlineChange" />
+                                </table:template>
+                            </table:Column>
+
+                            <!-- ALIAS -->
+                            <table:Column width="130px" sortProperty="alias"
+                                filterProperty="alias">
+                                <Label text="Alias" />
+                                <table:template>
+                                    <Input
+                                        value="{path: 'alias', mode: 'OneWay'}"
+                                        change=".onInlineChange" />
+                                </table:template>
+                            </table:Column>
+
+                            <!-- INDICE -->
+                            <table:Column width="250px">
+                                <Label text="Índice" />
+                                <table:template>
+                                    <MultiInput
+                                        tokens="{path: 'indice', templateShareable: false}"
+                                        tokenUpdate="onTokenUpdate"
+                                        showValueHelp="false"
+                                        width="100%">
+                                        <tokens>
+                                            <Token key="{key}" text="{text}" />
+                                        </tokens>
+                                    </MultiInput>
+                                </table:template>
+                            </table:Column>
+
+                            <!-- COLECCION -->
+                            <table:Column width="150px" sortProperty="coleccion"
+                                filterProperty="coleccion">
+                                <Label text="Colección" />
+                                <table:template>
+                                    <Input
+                                        value="{path: 'coleccion', mode: 'OneWay'}"
+                                        change=".onInlineChange" />
+                                </table:template>
+                            </table:Column>
+
+                            <!-- SECCION -->
+                            <table:Column width="150px" sortProperty="seccion" filterProperty="seccion">
+                                <Label text="Sección" />
+                                <table:template>
+                                    <Input
+                                        value="{path: 'seccion', mode: 'OneWay'}"
+                                        change=".onInlineChange" />
+                                </table:template>
+                            </table:Column>
+
+                            <!-- SECUENCIA -->
+                            <table:Column width="100px" sortProperty="secuencia"
+                                filterProperty="secuencia" hAlign="End">
+                                <Label text="Secuencia" />
+                                <table:template>
+                                    <Input
+                                        value="{path: 'secuencia', mode: 'OneWay'}"
+                                        type="Number"
+                                        change=".onInlineChange" />
+                                </table:template>
+                            </table:Column>
+
+                            <!-- IMAGEN -->
+                            <table:Column width="100px">
+                                <Label text="Imagen" />
+                                <table:template>
+                                    <Image
+                                        src="{imagen}"
+                                        width="40px"
+                                        height="40px"
+                                        visible="{= ${imagen} !== null &amp;&amp; ${imagen} !== ''}" />
+                                </table:template>
+                            </table:Column>
+
+                            <!-- ROUTE -->
+                            <table:Column width="200px" sortProperty="ruta" filterProperty="ruta">
+                                <Label text="Ruta" />
+                                <table:template>
+                                    <Input
+                                        value="{path: 'ruta', mode: 'OneWay'}"
+                                        change=".onInlineChange" />
+                                </table:template>
+                            </table:Column>
+
+                            <!-- DESCRIPCION -->
+                            <table:Column width="300px" sortProperty="descripcion"
+                                filterProperty="descripcion">
+                                <Label text="Descripción" />
+                                <table:template>
+                                    <Input
+                                        value="{path: 'descripcion', mode: 'OneWay'}"
+                                        change=".onInlineChange" />
+                                </table:template>
+                            </table:Column>
+
+                        </table:columns>
+
+                    </table:TreeTable>
+
+                </VBox>
+            </ScrollContainer>
+        </content>
+    </Page>
+
+</mvc:View>
